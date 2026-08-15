@@ -1,0 +1,125 @@
+import streamlit as st
+import pandas as pd
+
+st.set_page_config(page_title="Churn Analytics Platform", layout="wide")
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap');
+
+html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+h1, h2, h3 { font-family: 'Space Grotesk', sans-serif !important; letter-spacing: -0.02em; }
+
+.stApp { background-color: #0E1729; color: #E7ECF3; }
+
+/* KPI metric cards */
+div[data-testid="stMetric"] {
+    background-color: #141F35;
+    border-left: 3px solid #2DD4BF;
+    border-radius: 6px;
+    padding: 16px 18px;
+}
+div[data-testid="stMetricLabel"] { color: #8B95A8; }
+div[data-testid="stMetricValue"] { color: #E7ECF3; font-family: 'Space Grotesk', sans-serif; }
+
+/* Section headers get a thin rule under them */
+h2 { border-bottom: 1px solid #223052; padding-bottom: 8px; margin-top: 32px; }
+
+/* Alert boxes */
+div[data-testid="stAlert"] { border-radius: 6px; }
+</style>
+""", unsafe_allow_html=True)
+
+st.title("Customer Intelligence & Churn Analytics Platform")
+st.write("Predicting customer churn and providing retention insights.")
+
+# Load data
+df = pd.read_csv("data/processed/telco_churn_features.csv")
+
+# Calculate KPIs
+churn_rate = df['Churn Value'].mean() * 100
+high_risk_customers = df['Churn Value'].sum()
+revenue_at_risk = df[df['Churn Value'] == 1]['Monthly Charges'].sum()
+
+# Display KPIs
+col1, col2, col3 = st.columns(3)
+col1.metric("Churn Rate", f"{churn_rate:.1f}%")
+col2.metric("High Risk Customers", f"{high_risk_customers:,}")
+col3.metric("Monthly Revenue at Risk", f"${revenue_at_risk:,.0f}")
+st.header("Exploratory Data Analysis")
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+col1, col2 = st.columns(2)
+
+with col1:
+    fig, ax = plt.subplots()
+    sns.countplot(data=df, x='Churn Value', ax=ax)
+    ax.set_title("Churn Distribution")
+    st.pyplot(fig)
+
+with col2:
+    fig2, ax2 = plt.subplots()
+    sns.boxplot(data=df, x='Churn Value', y='Tenure Months', ax=ax2)
+    ax2.set_title("Tenure by Churn Status")
+    st.pyplot(fig2)
+    import joblib
+import shap
+
+st.header("Customer Churn Prediction")
+
+# Load saved model and scaler
+model = joblib.load("src/churn_model.pkl")
+scaler = joblib.load("src/scaler.pkl")
+
+# Let user pick a customer by row number
+sample_customers = df.sample(100, random_state=42).index.tolist()
+customer_id = st.selectbox("Select a customer (row number)", sample_customers)
+# Get that customer's features (excluding the target column)
+customer_data = df.drop('Churn Value', axis=1).loc[[customer_id]]
+
+# Predict
+churn_prob = model.predict_proba(customer_data)[0][1]
+
+st.metric("Predicted Churn Probability", f"{churn_prob*100:.1f}%")
+
+if churn_prob > 0.5:
+    st.error("⚠️ High Risk: This customer is likely to churn")
+else:
+    st.success("✅ Low Risk: This customer is likely to stay")
+
+# SHAP explanation for this customer
+explainer = shap.TreeExplainer(model)
+shap_values = explainer.shap_values(customer_data)
+
+st.subheader("Why this prediction?")
+fig3 = plt.figure(figsize=(10, 3))
+shap.force_plot(explainer.expected_value[1], shap_values[0, :, 1], 
+                 customer_data.iloc[0], matplotlib=True, show=False)
+st.pyplot(plt.gcf())
+plt.clf()
+st.header("What-If Analysis")
+st.write("Adjust this customer's attributes to see how their churn risk changes.")
+
+# Start with the same customer's data
+whatif_data = customer_data.copy()
+
+col1, col2 = st.columns(2)
+
+with col1:
+    new_tenure = st.slider("Tenure (Months)", 0, 72, int(whatif_data['Tenure Months'].values[0]))
+    whatif_data['Tenure Months'] = new_tenure
+
+    new_contract = st.selectbox("Contract Type", ["Month-to-month", "One year", "Two year"])
+    whatif_data['Contract_One year'] = 1 if new_contract == "One year" else 0
+    whatif_data['Contract_Two year'] = 1 if new_contract == "Two year" else 0
+
+with col2:
+    new_monthly = st.slider("Monthly Charges ($)", 18.0, 120.0, float(whatif_data['Monthly Charges'].values[0]))
+    whatif_data['Monthly Charges'] = new_monthly
+
+# Recalculate prediction with new values
+new_prob = model.predict_proba(whatif_data)[0][1]
+
+st.metric("Updated Churn Probability", f"{new_prob*100:.1f}%", 
+          delta=f"{(new_prob - churn_prob)*100:.1f}%")
