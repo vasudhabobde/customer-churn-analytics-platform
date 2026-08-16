@@ -164,3 +164,29 @@ display_cols = ['Risk Score', 'Tenure Months', 'Monthly Charges', 'Contract_Two 
 band_display = band_customers[display_cols].head(50).copy()
 band_display['Risk Score'] = (band_display['Risk Score'] * 100).round(1).astype(str) + '%'
 st.dataframe(band_display, use_container_width=True)
+st.subheader("Recommended Retention Actions")
+
+recommendations = []
+
+if customer_data['Contract_Two year'].values[0] == 0 and customer_data['Contract_One year'].values[0] == 0:
+    recommendations.append("📄 Offer a discount to upgrade from month-to-month to a 1-year or 2-year contract.")
+
+if customer_data['Internet Service_Fiber optic'].values[0] == 1:
+    recommendations.append("📶 Review pricing/service quality for fiber optic — this segment shows elevated churn.")
+
+if customer_data['Tenure Months'].values[0] < 12:
+    recommendations.append("👋 Prioritize onboarding outreach — this customer is in their first year, the highest-risk period.")
+
+if customer_data['Monthly Charges'].values[0] > 80:
+    recommendations.append("💰 Consider a loyalty discount — this customer has high monthly charges.")
+
+if customer_data['Tech Support_Yes'].values[0] == 0:
+    recommendations.append("🛠️ Offer a free trial of Tech Support — customers without it churn more often.")
+
+if churn_prob < 0.5:
+    st.info("✅ This customer is currently low-risk. No urgent action needed — continue standard engagement.")
+elif len(recommendations) == 0:
+    st.warning("⚠️ High risk detected, but no specific rule matched. Recommend manual review.")
+else:
+    for rec in recommendations:
+        st.write(rec)
