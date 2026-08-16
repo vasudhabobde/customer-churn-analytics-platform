@@ -190,3 +190,41 @@ elif len(recommendations) == 0:
 else:
     for rec in recommendations:
         st.write(rec)
+st.header("Download Report")
+st.write("Export the at-risk customer list for offline use.")
+
+# Prepare a clean, readable export
+export_df = df[df['Churn Value'] == 0].copy()  # customers who haven't churned yet (still actionable)
+export_df = export_df.sort_values('Risk Score', ascending=False)
+export_df['Risk Score'] = (export_df['Risk Score'] * 100).round(1)
+
+export_columns = ['Risk Score', 'Risk Band', 'Tenure Months', 'Monthly Charges', 'CLTV']
+export_data = export_df[export_columns].head(100)
+
+csv = export_data.to_csv(index=False)
+
+st.download_button(
+    label="📥 Download Top 100 At-Risk Customers (CSV)",
+    data=csv,
+    file_name="at_risk_customers_report.csv",
+    mime="text/csv"
+)
+# Download Report
+st.header("Download Report")
+st.write("Export the at-risk customer list for offline use.")
+
+export_df = df[df['Churn Value'] == 0].copy()
+export_df = export_df.sort_values('Risk Score', ascending=False)
+export_df['Risk Score'] = (export_df['Risk Score'] * 100).round(1)
+
+export_columns = ['Risk Score', 'Risk Band', 'Tenure Months', 'Monthly Charges', 'CLTV']
+export_data = export_df[export_columns].head(100)
+
+csv = export_data.to_csv(index=False)
+
+st.download_button(
+    label="📥 Download Top 100 At-Risk Customers (CSV)",
+    data=csv,
+    file_name="at_risk_customers_report.csv",
+    mime="text/csv"
+)
