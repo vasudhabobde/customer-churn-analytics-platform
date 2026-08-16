@@ -123,3 +123,19 @@ new_prob = model.predict_proba(whatif_data)[0][1]
 
 st.metric("Updated Churn Probability", f"{new_prob*100:.1f}%", 
           delta=f"{(new_prob - churn_prob)*100:.1f}%")
+st.header("Top At-Risk Customers")
+st.write("Customers ranked by churn risk — prioritize outreach starting from the top.")
+
+# Predict churn probability for ALL customers at once
+all_features = df.drop('Churn Value', axis=1)
+df['Risk Score'] = model.predict_proba(all_features)[:, 1]
+
+# Sort by risk, highest first, and show top 20
+top_risk = df.sort_values('Risk Score', ascending=False).head(20)
+
+# Display as a clean table
+display_cols = ['Risk Score', 'Tenure Months', 'Monthly Charges', 'Contract_Two year', 'Internet Service_Fiber optic']
+top_risk_display = top_risk[display_cols].copy()
+top_risk_display['Risk Score'] = (top_risk_display['Risk Score'] * 100).round(1).astype(str) + '%'
+
+st.dataframe(top_risk_display, use_container_width=True)
