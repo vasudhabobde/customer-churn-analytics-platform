@@ -48,20 +48,33 @@ col2.metric("High Risk Customers", f"{high_risk_customers:,}")
 col3.metric("Monthly Revenue at Risk", f"${revenue_at_risk:,.0f}")
 
 # ---------- EDA ----------
-st.header("Exploratory Data Analysis")
+chart_bg = "#0E1729"
+churn_palette = {0: "#2DD4BF", 1: "#EF4444"}
 
 col1, col2 = st.columns(2)
 
 with col1:
-    fig, ax = plt.subplots()
-    sns.countplot(data=df, x='Churn Value', ax=ax)
-    ax.set_title("Churn Distribution")
+    fig, ax = plt.subplots(facecolor=chart_bg)
+    ax.set_facecolor(chart_bg)
+    sns.countplot(data=df, x='Churn Value', hue='Churn Value', palette=churn_palette, legend=False, ax=ax)
+    ax.set_title("Churn Distribution", color="#E7ECF3")
+    ax.tick_params(colors="#8B95A8")
+    ax.xaxis.label.set_color("#8B95A8")
+    ax.yaxis.label.set_color("#8B95A8")
+    for spine in ax.spines.values():
+        spine.set_color("#223052")
     st.pyplot(fig)
 
 with col2:
-    fig2, ax2 = plt.subplots()
-    sns.boxplot(data=df, x='Churn Value', y='Tenure Months', ax=ax2)
-    ax2.set_title("Tenure by Churn Status")
+    fig2, ax2 = plt.subplots(facecolor=chart_bg)
+    ax2.set_facecolor(chart_bg)
+    sns.boxplot(data=df, x='Churn Value', y='Tenure Months', hue='Churn Value', palette=churn_palette, legend=False, ax=ax2)
+    ax2.set_title("Tenure by Churn Status", color="#E7ECF3")
+    ax2.tick_params(colors="#8B95A8")
+    ax2.xaxis.label.set_color("#8B95A8")
+    ax2.yaxis.label.set_color("#8B95A8")
+    for spine in ax2.spines.values():
+        spine.set_color("#223052")
     st.pyplot(fig2)
 
 # ---------- Customer Prediction ----------
@@ -207,44 +220,3 @@ st.download_button(
     file_name="at_risk_customers_report.csv",
     mime="text/csv"
 )
-col1, col2 = st.columns(2)
-
-with col1:
-    fig, ax = plt.subplots()
-    sns.countplot(data=df, x='Churn Value', ax=ax)
-    ax.set_title("Churn Distribution")
-    st.pyplot(fig)
-
-with col2:
-    fig2, ax2 = plt.subplots()
-    sns.boxplot(data=df, x='Churn Value', y='Tenure Months', ax=ax2)
-    ax2.set_title("Tenure by Churn Status")
-    st.pyplot(fig2)
-chart_bg = "#0E1729"
-churn_palette = {0: "#2DD4BF", 1: "#EF4444"}
-
-col1, col2 = st.columns(2)
-
-with col1:
-    fig, ax = plt.subplots(facecolor=chart_bg)
-    ax.set_facecolor(chart_bg)
-    sns.countplot(data=df, x='Churn Value', hue='Churn Value', palette=churn_palette, legend=False, ax=ax)
-    ax.set_title("Churn Distribution", color="#E7ECF3")
-    ax.tick_params(colors="#8B95A8")
-    ax.xaxis.label.set_color("#8B95A8")
-    ax.yaxis.label.set_color("#8B95A8")
-    for spine in ax.spines.values():
-        spine.set_color("#223052")
-    st.pyplot(fig)
-
-with col2:
-    fig2, ax2 = plt.subplots(facecolor=chart_bg)
-    ax2.set_facecolor(chart_bg)
-    sns.boxplot(data=df, x='Churn Value', y='Tenure Months', hue='Churn Value', palette=churn_palette, legend=False, ax=ax2)
-    ax2.set_title("Tenure by Churn Status", color="#E7ECF3")
-    ax2.tick_params(colors="#8B95A8")
-    ax2.xaxis.label.set_color("#8B95A8")
-    ax2.yaxis.label.set_color("#8B95A8")
-    for spine in ax2.spines.values():
-        spine.set_color("#223052")
-    st.pyplot(fig2)
