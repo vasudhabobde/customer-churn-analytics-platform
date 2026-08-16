@@ -163,5 +163,4 @@ band_customers = df[df['Risk Band'] == selected_band].sort_values('Risk Score', 
 display_cols = ['Risk Score', 'Tenure Months', 'Monthly Charges', 'Contract_Two year', 'Internet Service_Fiber optic']
 band_display = band_customers[display_cols].head(50).copy()
 band_display['Risk Score'] = (band_display['Risk Score'] * 100).round(1).astype(str) + '%'
-
 st.data
