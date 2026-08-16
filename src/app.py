@@ -123,19 +123,45 @@ new_prob = model.predict_proba(whatif_data)[0][1]
 
 st.metric("Updated Churn Probability", f"{new_prob*100:.1f}%", 
           delta=f"{(new_prob - churn_prob)*100:.1f}%")
-st.header("Top At-Risk Customers")
-st.write("Customers ranked by churn risk — prioritize outreach starting from the top.")
+st.header("Customer Risk Segmentation")
+st.write("Customers grouped by churn risk severity.")
 
 # Predict churn probability for ALL customers at once
 all_features = df.drop('Churn Value', axis=1)
 df['Risk Score'] = model.predict_proba(all_features)[:, 1]
 
-# Sort by risk, highest first, and show top 20
-top_risk = df.sort_values('Risk Score', ascending=False).head(20)
+# Define risk bands
+def risk_band(score):
+    if score >= 0.90:
+        return "Critical (90%+)"
+    elif score >= 0.70:
+        return "High (70-89%)"
+    elif score >= 0.50:
+        return "Medium (50-69%)"
+    else:
+        return "Low (<50%)"
 
-# Display as a clean table
+df['Risk Band'] = df['Risk Score'].apply(risk_band)
+
+# Show counts per band
+band_counts = df['Risk Band'].value_counts().reindex(
+    ["Critical (90%+)", "High (70-89%)", "Medium (50-69%)", "Low (<50%)"]
+)
+
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Critical (90%+)", int(band_counts["Critical (90%+)"]))
+col2.metric("High (70-89%)", int(band_counts["High (70-89%)"]))
+col3.metric("Medium (50-69%)", int(band_counts["Medium (50-69%)"]))
+col4.metric("Low (<50%)", int(band_counts["Low (<50%)"]))
+
+# Let user pick a band to view details
+selected_band = st.selectbox("View customers in band:", 
+                               ["Critical (90%+)", "High (70-89%)", "Medium (50-69%)", "Low (<50%)"])
+
+band_customers = df[df['Risk Band'] == selected_band].sort_values('Risk Score', ascending=False)
+
 display_cols = ['Risk Score', 'Tenure Months', 'Monthly Charges', 'Contract_Two year', 'Internet Service_Fiber optic']
-top_risk_display = top_risk[display_cols].copy()
-top_risk_display['Risk Score'] = (top_risk_display['Risk Score'] * 100).round(1).astype(str) + '%'
+band_display = band_customers[display_cols].head(50).copy()
+band_display['Risk Score'] = (band_display['Risk Score'] * 100).round(1).astype(str) + '%'
 
-st.dataframe(top_risk_display, use_container_width=True)
+st.data
